@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     index.html – the page the browser opens first.
+     HTML describes WHAT is on the page. It is made of "tags":
+     <tag attribute="value"> content </tag>
+     • <head>  = information about the page (title, fonts, the CSS file)
+     • <body>  = what you see
+     This page is almost empty: the app itself is drawn by js/app.js
+     inside <main id="device">.
+     ===================================================================== -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport: makes the page fit the width of a phone screen -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17121F">
+  <title>Summer Beats · Festival Buddy</title>
+  <!-- the two fonts from Google Fonts: Gajraj One (titles) and Inter (normal text) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gajraj+One&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- all the styling (colours, sizes) -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- The whole app lives inside this phone frame -->
+  <main id="device" class="device" aria-live="polite"></main>
+
+  <!-- The JavaScript files. The order matters: app.js uses the data and
+       icons, so those must be loaded first.
+       1. content (texts, data, photos)  2. icons  3. app logic -->
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
