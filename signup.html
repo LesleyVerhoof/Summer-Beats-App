@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     signup.html – the Sign Up page (only HTML + CSS, no JavaScript).
+     • type="email" lets the browser check that the email looks right.
+     • The Terms checkbox is "required": you can't press "Let's Party!"
+       before ticking it.
+     • The styling is in css/auth.css.
+     ===================================================================== -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17121F">
+  <title>Create an account · Summer Beats</title>
+  <link rel="icon" href="images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <main class="auth-page">
+
+    <section class="auth-card signup" aria-labelledby="signup-title">
+      <h1 id="signup-title">Create an<br>Account</h1>
+
+      <form action="index.html" method="get">
+        <label class="sr-only" for="name">Name</label>
+        <input class="field" id="name" name="name" type="text" placeholder="Name" autocomplete="name" required>
+
+        <label class="sr-only" for="email">Email Address</label>
+        <input class="field" id="email" name="email" type="email" placeholder="Email Address" autocomplete="email" required>
+
+        <label class="sr-only" for="new-password">Password</label>
+        <input class="field" id="new-password" name="password" type="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+
+        <label class="sr-only" for="confirm-password">Confirm Password</label>
+        <input class="field" id="confirm-password" name="confirm" type="password" placeholder="Confirm Password" autocomplete="new-password" minlength="8" required>
+
+        <!-- Terms & Conditions: the checkbox and its text -->
+        <label class="check terms">
+          <input type="checkbox" name="terms" required>
+          <span>
+            <b>Terms &amp; Conditions</b><span class="star" aria-hidden="true">*</span><br>
+            <small>Accept our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></small>
+          </span>
+        </label>
+
+        <button class="btn" type="submit">Let's Party!</button>
+      </form>
+
+      <p class="switch">Already have an account? <a href="login.html">Log in</a></p>
+    </section>
+
+  </main>
+</body>
+</html>

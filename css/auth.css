@@ -1,0 +1,261 @@
+/* =====================================================================
+   auth.css – styling for login.html and signup.html
+   ---------------------------------------------------------------------
+   Made from the Figma page "Log In & Sign Up" (frame 402 × 874 px).
+   All sizes and colours below come from that design.
+
+   Tip for beginners: the colours are stored once as variables in :root.
+   Change --coral and the button changes colour everywhere.
+   ===================================================================== */
+
+:root {
+  --bg: #17121F;                         /* dark background of the app */
+  --pink: #F9A8C9;                       /* glow top-right */
+  --lavender: #B9A7EC;                   /* glow bottom-left */
+  --glass: rgba(185, 167, 236, 0.15);    /* see-through lavender of the card and fields */
+  --line: rgba(243, 238, 255, 0.5);      /* thin light border */
+  --coral: rgba(255, 123, 84, 0.75);     /* the Login / Let's Party! button */
+  --star: #CE595B;                       /* the red * after Terms & Conditions */
+  --text: #FFFFFF;
+  --text-soft: rgba(255, 255, 255, 0.75);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+/* On a computer: dark grey around a phone-sized page (like the app) */
+body {
+  background: #0E0B12;
+  font-family: var(--font);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+/* ---------- the page (phone frame) ---------- */
+.auth-page {
+  position: relative;
+  width: 402px;
+  height: 874px;
+  border-radius: 48px;
+  overflow: hidden;                      /* keeps the glows inside the frame */
+  background: var(--bg);
+  display: flex;
+  align-items: center;                   /* card in the middle (up/down) */
+  justify-content: center;               /* card in the middle (left/right) */
+  padding: 40px 20px 90px;               /* more space at the bottom = card sits a bit higher, like in Figma */
+  isolation: isolate;
+  box-shadow: 0 0 0 10px #000, 0 0 0 12px #2a2430, 0 40px 120px rgba(0, 0, 0, 0.6);
+}
+
+/* The two soft coloured glows behind the card.
+   ::before and ::after are extra "boxes" made with CSS only, no HTML needed.
+   filter: blur() makes them soft, like the layer blur in Figma. */
+.auth-page::before,
+.auth-page::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(60px);
+  pointer-events: none;
+}
+.auth-page::before {                     /* pink, top right */
+  width: 300px; height: 337px;
+  left: 124px; top: -57px;
+  background: var(--pink);
+  opacity: 0.38;
+}
+.auth-page::after {                      /* lavender, bottom left */
+  width: 260px; height: 339px;
+  left: -83px; top: 452px;
+  background: var(--lavender);
+  opacity: 0.3;
+}
+
+/* On a real phone: no frame, fill the whole screen */
+@media (max-width: 520px), (max-height: 900px) and (max-width: 900px) {
+  body { display: block; background: var(--bg); }
+  .auth-page {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .auth-page::after { top: auto; bottom: 0; }
+}
+
+/* ---------- the glass card ---------- */
+.auth-card {
+  width: 297px;                          /* Login card width in Figma */
+  max-width: 100%;
+  padding: 30px 36px 52px;
+  border-radius: 25px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);           /* the glass effect: blurs what's behind */
+  -webkit-backdrop-filter: blur(18px);
+  text-align: center;
+}
+/* the sign-up card is a bit bigger */
+.auth-card.signup {
+  width: 316px;
+  padding: 36px 45px 44px;
+}
+
+.auth-card h1 {
+  margin: 0 0 22px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.auth-card.signup h1 { margin-bottom: 16px; }
+
+/* the form: every item below each other */
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- text fields ---------- */
+.field {
+  width: 100%;
+  height: 35px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: 400 12px var(--font);
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+/* space between the fields (every field that comes after another field) */
+.field ~ .sr-only + .field { margin-top: 28px; }
+.signup .field ~ .sr-only + .field { margin-top: 23px; }
+.field::placeholder { color: var(--text-soft); }
+.field:focus {                                     /* while typing in it */
+  border-color: var(--pink);
+  background: rgba(185, 167, 236, 0.22);
+}
+
+/* ---------- checkbox ---------- */
+/* appearance:none removes the browser's own checkbox, so we can draw our own */
+.check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 5px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+/* when ticked: coral with a white check mark (the check mark is a tiny SVG image) */
+.check input[type="checkbox"]:checked {
+  background: var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
+  border-color: transparent;
+}
+.check input[type="checkbox"]:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* the row with "Remember me" and "Forgot Password?" */
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 10px;
+}
+
+/* Terms & Conditions on the sign-up page */
+.terms {
+  align-items: flex-start;
+  gap: 15px;
+  margin-top: 18px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.terms input[type="checkbox"] { margin-top: 2px; }
+.terms .star {
+  color: var(--star);
+  font-size: 15px;
+  font-weight: 700;
+  vertical-align: top;
+  line-height: 1;
+  margin-left: 2px;
+}
+.terms small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--text-soft);
+}
+.terms small a {
+  color: var(--text-soft);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ---------- links ---------- */
+.link {
+  color: var(--text);
+  text-decoration: none;
+}
+.link:hover { text-decoration: underline; }
+
+/* ---------- the big button ---------- */
+.btn {
+  width: 100%;
+  height: 35px;
+  margin-top: 52px;
+  border-radius: 15px;
+  background: var(--coral);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font: 800 12px var(--font);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.2s;
+}
+.signup .btn { margin-top: 30px; font-weight: 700; }
+.btn:hover { background: rgba(255, 123, 84, 0.9); color: var(--text); }
+.btn:active { transform: scale(0.98); }
+
+/* "Don't have an account? Register" */
+.switch {
+  margin: 12px 0 0;
+  font-size: 10px;
+}
+.switch a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.switch a:hover { text-decoration: underline; }
+
+/* Hidden on screen, but read out by screen readers (for blind users) */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

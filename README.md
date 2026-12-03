@@ -63,3 +63,9 @@ images/           photos, map, QR code
 - Tickets, account, festival info, notifications toggle, edit your name
 
 Favourites, basket and orders are saved in the browser (localStorage). To reset: open the browser console and run `localStorage.clear()`.
+
+
+Live server: 
+http://127.0.0.1:5500/login.html
+http://127.0.0.1:5500/signup.html
+http://127.0.0.1:5500/index.html (the app)

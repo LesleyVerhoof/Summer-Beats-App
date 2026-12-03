@@ -18,14 +18,14 @@
    • // …  and  slash-star … star-slash   comments: notes for people, the
                                    browser skips them
    window.FESTIVAL = { … } puts all this data in one big object, so
-   app.js can read it, e.g. FESTIVAL.app.name → "SUMMER SYNC".
+   app.js can read it, e.g. FESTIVAL.app.name → "SUMMER BEATS".
    ===================================================================== */
 
 window.FESTIVAL = {
 
   /* ---------- App & user ---------- */
   app: {
-    name: "SUMMER SYNC",              // name in the top header
+    name: "SUMMER BEATS",              // name in the top header
     logo: "images/logo.png",          // logo top-left on the homepage (from Figma page "Logo")
     festival: "SUMMER BEATS",
     festivalYear: "FESTIVAL 2027",
