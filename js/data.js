@@ -26,6 +26,7 @@ window.FESTIVAL = {
   /* ---------- App & user ---------- */
   app: {
     name: "SUMMER SYNC",              // name in the top header
+    logo: "images/logo.png",          // logo top-left on the homepage (from Figma page "Logo")
     festival: "SUMMER BEATS",
     festivalYear: "FESTIVAL 2027",
     dates: "30 Jul – 1 Aug 2027",

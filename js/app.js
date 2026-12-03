@@ -90,7 +90,7 @@
     userName: store.get("userName", F.user.name),
     lineupDay: TODAY, genre: "All", agendaDay: TODAY,
     exploreTab: "food", exploreFilter: "wait", search: "",
-    mapTab: "food", mapSearch: "", sheetBig: false, mapFocus: null, mapView: null,
+    mapTab: "food", mapSearch: "", sheetLevel: 0, mapFocus: null, mapView: null,
     opt: {}, slot: {}, pay: "app",
     waits: Object.fromEntries(F.stands.map((s) => [s.id, s.wait])),
     chat: null
@@ -160,6 +160,7 @@
   function setHash(r) { try { const h = "#/" + r.name + (r.params ? "/" + encodeURIComponent(r.params) : ""); if (location.hash !== h) history.replaceState(null, "", h); } catch (e) { /* some hosts block this – the app works without it */ } }
   function go(name, params = null, anim = "push") {
     const r = { name, params };
+    S.julesOpen = false; // going to another screen closes the Jules pop-up
     if (TABS.includes(name)) { stack = [r]; anim = anim === "push" ? "fade" : anim; } else stack.push(r);
     setHash(r); render(anim);
   }
@@ -177,10 +178,16 @@
       `<div class="statusbar"><span>${F.app.demoNow.time}</span><span class="bat"><i></i></span></div>` +
       `<div class="screen ${tab ? "" : "no-tab"} ${anim ? "enter-" + anim : ""}">${out.html}</div>` +
       (out.overlay || "") +
-      (tab ? tabbar(TABS.includes(r.name) ? r.name : r.name === "ticket" || r.name === "account" ? "home" : "") : "");
+      (tab ? tabbar(TABS.includes(r.name) ? r.name : r.name === "ticket" || r.name === "account" ? "home" : "") : "") +
+      (r.name !== "jules" ? julesBubble() + (S.julesOpen ? julesPop() : "") : "");
+    // tells the CSS where the Jules button must sit (above the tab bar or above a bottom button)
+    device.classList.toggle("has-tab", tab);
+    device.classList.toggle("has-cta", /class="(cta-bar|composer)/.test(out.overlay || ""));
+    device.classList.toggle("on-map", r.name === "map");
     const sc = device.querySelector(".screen");
     if (keepScroll) { sc.scrollTop = top; const sh = device.querySelector(".sheet .inner"); if (sh) sh.scrollTop = sheetTop; }
     if (out.after) out.after(sc);
+    if (S.julesOpen && r.name !== "jules") julesPopReady();
   }
   const rerender = () => render(null, true);
 
@@ -242,7 +249,7 @@
     const queues = [...F.stands].sort((a, b) => S.waits[a.id] - S.waits[b.id]);
     const html = `
       <div class="topbar">
-        <button class="iconbtn" data-act="logo" aria-label="Home">${I.logo}</button>
+        <button class="logo-btn" data-act="logo" aria-label="Home"><img src="${F.app.logo}" alt="Summer Beats logo"></button>
         <div class="brand brand-pill">${esc(F.app.name)}</div>
         <button class="iconbtn" data-go="account" aria-label="Account" style="color:var(--peach)">${I.user}</button>
       </div>
@@ -303,9 +310,12 @@
     const html = `
       <h1 class="display">${esc(F.texts.lineupTitle)}</h1><p class="sub">${esc(F.texts.lineupSub)}</p>
       <div class="seg">${F.days.map((d) => `<button class="${d.id === S.lineupDay ? "on" : ""}" data-act="lineupDay" data-id="${d.id}">${d.label}</button>`).join("")}</div>
-      <div class="chips">${["All", ...F.genres].map((g) => `<button class="chip ${g === S.genre ? "on" : ""}" data-act="genre" data-id="${g}">${esc(g)}</button>`).join("")}</div>
-      <div class="tt">
+      <!-- the genre filters and the podium bar stick to the top together while you scroll -->
+      <div class="lu-sticky">
+        <div class="chips">${["All", ...F.genres].map((g) => `<button class="chip ${g === S.genre ? "on" : ""}" data-act="genre" data-id="${g}">${esc(g)}</button>`).join("")}</div>
         <div class="tt-head"><span></span><div>PODIUM 1 · MAIN</div><div>PODIUM 2</div></div>
+      </div>
+      <div class="tt">
         <div class="tt-body" style="height:${H}px">
           <div class="tt-hours">${hours}</div>
           <div class="tt-col">${lines}${col("p1")}</div>
@@ -315,9 +325,10 @@
         </div>
       </div>`;
     return { html, after: (sc) => {
-      // the podium header only gets a background while it sticks to the top
-      const head = sc.querySelector(".tt-head"), tt = sc.querySelector(".tt");
-      const onScroll = () => head.classList.toggle("stuck", sc.scrollTop > tt.offsetTop - 44);
+      // the filters + podium bar only get a solid background while they stick to the top,
+      // so the artist cards scroll underneath instead of showing through
+      const head = sc.querySelector(".lu-sticky");
+      const onScroll = () => head.classList.toggle("stuck", head.getBoundingClientRect().top - sc.getBoundingClientRect().top <= 41);
       sc.addEventListener("scroll", onScroll, { passive: true }); requestAnimationFrame(onScroll);
       if (!S._lineupScrolled) { sc.scrollTop = Math.max(0, (isToday ? ((NOW - START) / 60) * PPH : ((toMin("19:30") - START) / 60) * PPH) - 120); S._lineupScrolled = true; } } };
   };
@@ -371,13 +382,37 @@
     if (kind === "fac") { const f = F.facilities.find((x) => x.id === id); return f && { xy: M[f.id] || M[f.place], name: f.name, sub: f.where, mins: mins(f.place) }; }
     return null;
   }
-  const sheetFrac = () => (S.sheetBig ? 0.5 : 0.34);
+  /* The list at the bottom of the map ("sheet") has 3 heights:
+     level 0 = low (34%), level 1 = half the screen, level 2 = up to just below the search bar.
+     You can drag the grey handle, scroll the list (goes to half) or tap the map (goes back down). */
+  const SHEET_TOP_GAP = 110; // px from the top: stays below the search bar
+  const sheetMaxFrac = () => 1 - SHEET_TOP_GAP / device.clientHeight;
+  const sheetFrac = (lv = S.sheetLevel) => [0.34, 0.5, sheetMaxFrac()][lv];
   let sheetLock = 0;
-  function setSheet(big) {
-    if (big && Date.now() < sheetLock) return;
-    if (S.sheetBig === big) return; S.sheetBig = big;
+  function setSheet(lv) {
+    if (lv > S.sheetLevel && Date.now() < sheetLock) return;
+    if (S.sheetLevel === lv) return; S.sheetLevel = lv;
     const sh = device.querySelector(".sheet"); if (sh) sh.style.height = sheetFrac() * 100 + "%";
-    if (!big) { sheetLock = Date.now() + 600; const inner = device.querySelector(".sheet .inner"); if (inner) inner.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (lv === 0) { sheetLock = Date.now() + 600; const inner = device.querySelector(".sheet .inner"); if (inner) inner.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
+  function sheetDrag() {
+    const sh = device.querySelector(".sheet"), grab = device.querySelector(".sheet-grab"); if (!sh || !grab) return;
+    let start = null;
+    grab.addEventListener("pointerdown", (e) => { grab.setPointerCapture(e.pointerId); start = { y: e.clientY, h: sh.getBoundingClientRect().height, moved: false }; sh.classList.add("dragging"); });
+    grab.addEventListener("pointermove", (e) => {
+      if (!start) return; const dy = start.y - e.clientY; if (Math.abs(dy) > 4) start.moved = true;
+      const H = device.clientHeight, h = Math.max(H * 0.25, Math.min(H * sheetMaxFrac(), start.h + dy));
+      sh.style.height = h + "px";
+    });
+    const end = () => {
+      if (!start) return; sh.classList.remove("dragging");
+      const H = device.clientHeight, frac = sh.getBoundingClientRect().height / H;
+      let lv;
+      if (!start.moved) lv = S.sheetLevel === 0 ? 1 : 0; // a tap: open / close
+      else lv = [0, 1, 2].reduce((b, l) => (Math.abs(sheetFrac(l) - frac) < Math.abs(sheetFrac(b) - frac) ? l : b), 0); // snap to the nearest height
+      start = null; S.sheetLevel = -1; sheetLock = 0; setSheet(lv);
+    };
+    grab.addEventListener("pointerup", end); grab.addEventListener("pointercancel", end);
   }
   function mapFit() {
     const w = device.clientWidth, h = device.clientHeight, top = 112, bottom = h * (1 - sheetFrac()) - 14;
@@ -429,7 +464,7 @@
   function mapGestures() {
     const wrap = device.querySelector("#mapwrap"); if (!wrap) return;
     const pts = new Map(), local = (e) => { const r = wrap.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    wrap.addEventListener("pointerdown", (e) => { setSheet(false); wrap.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); wrap.classList.add("grabbing"); });
+    wrap.addEventListener("pointerdown", (e) => { setSheet(0); wrap.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); wrap.classList.add("grabbing"); });
     wrap.addEventListener("pointermove", (e) => {
       if (!pts.has(e.pointerId)) return;
       const p = pts.get(e.pointerId), n = local(e), V = S.mapView;
@@ -462,22 +497,22 @@
         <button class="iconbtn round" data-act="locate" aria-label="Show where I am" style="color:${ROUTE}">${I.pin.replace('width="14" height="14"', 'width="20" height="20"')}</button></div>
       <div class="zoom-ctl"><button data-act="zoom" data-v="in" aria-label="Zoom in">${I.plus}</button><button data-act="zoom" data-v="out" aria-label="Zoom out">${I.minus}</button></div>
       <div class="sheet" style="height:${sheetFrac() * 100}%">
-        <button class="handle" data-act="sheet" aria-label="Expand"></button>
+        <div class="sheet-grab" role="button" aria-label="Drag to resize the list"><span class="handle"></span></div>
         <div class="inner">${routeCard}
           <div class="chips" id="sheetchips" style="margin-bottom:12px">${mapChips()}</div>
           <div id="sheetlist">${mapList(items)}</div>
         </div></div>`;
-    return { html, overlay, after: () => { if (!S.mapView) mapFit(); mapClamp(); mapApply(); mapGestures(); sheetScroll(); bindInput("#mapq", (v) => { S.mapSearch = v; refreshSheet(); }); } };
+    return { html, overlay, after: () => { if (!S.mapView) mapFit(); mapClamp(); mapApply(); mapGestures(); sheetScroll(); sheetDrag(); bindInput("#mapq", (v) => { S.mapSearch = v; refreshSheet(); }); } };
   };
   // sheetScroll(): when you scroll the list, the sheet rises to half the screen.
   function sheetScroll() {
     const inner = device.querySelector(".sheet .inner"); if (!inner) return;
     let last = inner.scrollTop;
-    inner.addEventListener("scroll", () => { if (inner.scrollTop > last + 2) setSheet(true); last = inner.scrollTop; }, { passive: true });
-    inner.addEventListener("wheel", (e) => { if (e.deltaY > 0) setSheet(true); }, { passive: true });
+    inner.addEventListener("scroll", () => { if (inner.scrollTop > last + 2 && S.sheetLevel < 1) setSheet(1); last = inner.scrollTop; }, { passive: true });
+    inner.addEventListener("wheel", (e) => { if (e.deltaY > 0 && S.sheetLevel < 1) setSheet(1); }, { passive: true });
     let y0 = null;
     inner.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-    inner.addEventListener("touchmove", (e) => { if (y0 != null && y0 - e.touches[0].clientY > 6) setSheet(true); }, { passive: true });
+    inner.addEventListener("touchmove", (e) => { if (y0 != null && y0 - e.touches[0].clientY > 6 && S.sheetLevel < 1) setSheet(1); }, { passive: true });
   }
   function refreshSheet() {
     const c = device.querySelector("#sheetchips"), l = device.querySelector("#sheetlist"); if (!c || !l) return;
@@ -686,7 +721,7 @@
   /* ---------- TICKET ---------- */
   SCREENS.ticket = () => ({
     html: `
-      <div class="topbar"><button class="iconbtn" data-go="home">${I.logo}</button><div class="brand" style="color:var(--ink)">${esc(F.texts.ticketTitle)}</div><button class="iconbtn" data-go="account" style="color:var(--peach)">${I.user}</button></div>
+      <div class="topbar"><button class="logo-btn" data-go="home" aria-label="Home"><img src="${F.app.logo}" alt="Summer Beats logo"></button><div class="brand" style="color:var(--ink)">${esc(F.texts.ticketTitle)}</div><button class="iconbtn" data-go="account" style="color:var(--peach)">${I.user}</button></div>
       <div class="ticket" style="margin-top:12px"><div class="top"><div class="display" style="font-size:20px">${esc(F.user.ticket.toUpperCase())}</div><div class="small" style="font-weight:600;margin-top:6px">${esc(F.user.ticketSub)}</div><div class="xs" style="margin-top:4px">${esc(F.user.ticketIncl)}</div></div>
         <div style="padding:16px 14px 0">${vinyl("Ticket QR code")}</div>
         <div style="text-align:center;padding:4px 20px 16px"><b style="font-size:17px">${esc(S.userName)}</b><div class="small muted">Order ${esc(F.user.orderNumber)} · scan at the gate</div></div>
@@ -758,11 +793,41 @@
   }
   function ask(q) {
     q = (q || "").trim(); if (!q) return;
+    if (!S.chat) S.chat = [{ from: "bot", text: F.jules.welcome }];
     S.chat.push({ from: "me", text: q }, { from: "bot", typing: true });
-    rerender(); scrollChat();
-    setTimeout(() => { S.chat.pop(); S.chat.push(Object.assign({ from: "bot" }, julesAnswer(q))); if (cur().name === "jules") { rerender(); scrollChat(); } }, 650);
+    // full chat screen: redraw it. Pop-up open: only update the messages in the pop-up.
+    const show = () => { if (cur().name === "jules") { rerender(); scrollChat(); } else if (S.julesOpen) refreshPop(); };
+    show();
+    setTimeout(() => { S.chat.pop(); S.chat.push(Object.assign({ from: "bot" }, julesAnswer(q))); show(); }, 650);
   }
   const scrollChat = () => { const sc = device.querySelector(".screen"); if (sc) sc.scrollTop = sc.scrollHeight; };
+
+  /* JULES POP-UP
+     On every screen (except the full Jules screen) there is a round Jules
+     button in the bottom-right corner. Tapping it opens the same chat as a
+     pop-up, so you can ask something without leaving the page you are on.
+     The pop-up and the full chat screen share the same messages (S.chat). */
+  const julesBubble = () => `<button class="jules-fab ${S.julesOpen ? "open" : ""}" data-act="julesToggle" aria-label="Ask Jules">
+      <img src="${F.jules.photo}" alt=""><span class="dot"></span></button>`;
+  const julesPop = () => `<div class="jules-backdrop" data-act="julesToggle"></div>
+    <div class="jules-pop" role="dialog" aria-label="Chat with ${esc(F.jules.name)}">
+      <div class="jp-head"><img src="${F.jules.photo}" alt=""><div class="grow"><b>${esc(F.jules.name)}</b><div class="xs muted"><span style="color:var(--mint)">●</span> ${esc(F.jules.status)}</div></div>
+        <button class="iconbtn round" data-act="julesFull" aria-label="Open full screen" title="Open full screen">${I.chev}</button>
+        <button class="iconbtn round jp-close" data-act="julesToggle" aria-label="Close">${I.plus}</button></div>
+      <div class="jp-msgs" id="jpmsgs"><div style="text-align:center;margin:2px 0 12px"><span class="xs dim" style="background:var(--glass);padding:5px 12px;border-radius:12px">${esc(F.jules.disclaimer)}</span></div>${S.chat.map(msgHtml).join("")}</div>
+      <div class="jp-foot"><div class="chips">${F.jules.chips.map((c) => `<button class="chip" data-act="ask" data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+        <form id="jpform"><input id="jpq" placeholder="Ask Jules anything…" autocomplete="off"><button class="send" aria-label="Send">${I.send}</button></form></div>
+    </div>`;
+  function julesPopReady() {
+    const box = device.querySelector("#jpmsgs"); if (box) box.scrollTop = box.scrollHeight;
+    const f = device.querySelector("#jpform");
+    if (f) f.addEventListener("submit", (e) => { e.preventDefault(); const i = device.querySelector("#jpq"); ask(i.value); i.value = ""; });
+  }
+  function refreshPop() {
+    const box = device.querySelector("#jpmsgs"); if (!box) return;
+    const intro = box.firstElementChild.outerHTML;
+    box.innerHTML = intro + S.chat.map(msgHtml).join(""); box.scrollTop = box.scrollHeight;
+  }
 
   /* JULES' BRAIN
      Jules is not a real AI: it is a list of rules. The question is turned
@@ -944,10 +1009,18 @@
     exploreTab: (id) => { S.exploreTab = id; if (cur().name === "explore") rerender(); },
     exploreFilter: (id) => { S.exploreFilter = id; rerender(); },
     mapTab: (id) => { S.mapTab = id; S.mapSearch = ""; const i = device.querySelector("#mapq"); if (i) i.value = ""; refreshSheet(); },
-    sheet: () => setSheet(!S.sheetBig),
+    sheet: () => setSheet(S.sheetLevel === 0 ? 1 : 0),
     zoom: (id, el) => mapZoom(el.dataset.v === "in" ? 1.35 : 1 / 1.35),
     locate: () => { const [x, y] = F.mapSpots.you, w = device.clientWidth, h = device.clientHeight; S.mapView = { s: 0.7, x: w / 2 - x * 0.7, y: h * (1 - sheetFrac()) / 2 + 50 - y * 0.7 }; mapClamp(); mapApply(); },
     endRoute: () => { S.mapFocus = null; S.mapView = null; rerender(); },
+    julesToggle: () => {
+      if (!S.chat) S.chat = [{ from: "bot", text: F.jules.welcome }];
+      S.julesOpen = !S.julesOpen;
+      device.querySelectorAll(".jules-pop,.jules-backdrop").forEach((e) => e.remove());
+      const fab = device.querySelector(".jules-fab"); if (fab) fab.classList.toggle("open", S.julesOpen);
+      if (S.julesOpen) { device.insertAdjacentHTML("beforeend", julesPop()); julesPopReady(); }
+    },
+    julesFull: () => go("jules"),
     logo: () => { if (cur().name === "home") { const sc = device.querySelector(".screen"); if (sc) sc.scrollTo({ top: 0, behavior: "smooth" }); } else go("home"); },
     cancelOrder: (id) => {
       const o = S.orders.find((x) => x.id === id); if (!o) return;
@@ -971,7 +1044,7 @@
       stack = stack.filter((r) => r.name !== "order"); stack[stack.length - 1] = { name: "status", params: o.id }; setHash(stack[stack.length - 1]); render("up");
       toast("Order placed · " + o.id);
     },
-    route: (id, el) => { if (el.dataset.close) closeModal(); S.mapFocus = spotOf(id) ? id : null; S.mapView = null; S.mapSearch = ""; S.sheetBig = false; go("map"); },
+    route: (id, el) => { if (el.dataset.close) closeModal(); S.mapFocus = spotOf(id) ? id : null; S.mapView = null; S.mapSearch = ""; S.sheetLevel = 0; go("map"); },
     info: (id) => modal(`<div class="display" style="font-size:26px;margin-bottom:10px">${esc((INFO[id] || ["Emergency info"])[0])}</div><div class="info-body">${infoHtml(id)}</div>`, "tall"),
     lang: () => modal(`<div class="display" style="font-size:22px">Language</div><button class="set-row card" style="margin-top:14px"><b class="grow">English</b>${I.check}</button><p class="small muted">Nederlands coming soon. Jules understands Dutch questions already.</p>`),
     notif: () => { S.notif = !S.notif; save(); toast(S.notif ? "Notifications on" : "Notifications off"); rerender(); },
@@ -987,6 +1060,9 @@
      closest("[data-act]") finds the clicked element or its parent with
      data-act. If a heart sits inside a card, the heart wins. */
   device.addEventListener("click", (e) => {
+    // a card inside the Jules pop-up (artist, route): close the pop-up first
+    const inPop = e.target.closest(".jules-pop"), a0 = e.target.closest("[data-act]");
+    if (inPop && a0 && ["artist", "route"].includes(a0.dataset.act)) { S.julesOpen = false; device.querySelectorAll(".jules-pop,.jules-backdrop").forEach((x) => x.remove()); const fab = device.querySelector(".jules-fab"); if (fab) fab.classList.remove("open"); }
     const a = e.target.closest("[data-act]"), g = e.target.closest("[data-go]");
     // the innermost element wins (e.g. a heart inside a card)
     if (a && (!g || g.contains(a))) {
@@ -1028,7 +1104,7 @@
   /* ---------------- live wait-time simulation ---------------- */
   setInterval(() => {
     F.stands.forEach((s) => { const d = Math.round((Math.random() - 0.5) * 2); S.waits[s.id] = Math.max(1, Math.min(20, S.waits[s.id] + d)); });
-    if (["home", "explore", "map"].includes(cur().name) && !device.querySelector(".modal") && document.activeElement.tagName !== "INPUT") rerender();
+    if (["home", "explore", "map"].includes(cur().name) && !device.querySelector(".modal") && !S.julesOpen && document.activeElement.tagName !== "INPUT") rerender();
   }, 25000);
 
   /* START: read the screen name from the address bar (#/explore) and draw

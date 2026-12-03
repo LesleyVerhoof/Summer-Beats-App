@@ -60,7 +60,11 @@ a{color:inherit}
   box-shadow:0 0 0 10px #000,0 0 0 12px #2a2430,0 40px 120px rgba(0,0,0,.6);isolation:isolate}
 @media (max-width:520px),(max-height:880px) and (max-width:900px){
   body{display:block;background:var(--bg)}
-  .device{width:100vw;height:100dvh;border-radius:0;box-shadow:none}
+  /* position:fixed + inset:0 = always exactly the visible screen, so there is
+     no empty space under the tab bar on a real phone */
+  .device{position:fixed;inset:0;width:auto;height:auto;border-radius:0;box-shadow:none}
+  /* env(safe-area-inset-bottom) = the space of the iPhone home bar */
+  .tabbar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 }
 /* The time and battery at the top. pointer-events:none means clicks go
    straight through it. */
@@ -115,15 +119,22 @@ h1.display{font-size:30px;margin:14px 0 6px}
 
 /* ---------- header ---------- */
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+/* the Summer Beats logo (an image, no box or border) */
+.logo-btn{width:44px;height:44px;display:grid;place-items:center;flex:none;background:none;border:0;padding:0}
+.logo-btn img{width:38px;height:38px;object-fit:contain}
 .iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--glass2);border:1px solid var(--line);flex:none}
 .iconbtn.round{border-radius:50%}
 .brand{font-family:var(--display);font-size:17px;color:var(--peach)}
 .brand-pill{padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--glass)}
 
 /* ---------- chips & tabs ---------- */
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px}
+/* A row of filter chips you can scroll sideways. The mask fades the chips out
+   at the left and right edge, so you can see there is more to scroll to. */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 24px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 34px),transparent);
+          mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 34px),transparent)}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:var(--glass);font-size:13px;font-weight:500;white-space:nowrap}
+.chip{flex:none;height:34px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:13px;font-weight:500;white-space:nowrap}
 .chip.on{background:var(--sun);color:var(--dark);border-color:transparent;font-weight:600}
 .seg{display:flex;padding:4px;border-radius:24px;background:var(--glass);border:1px solid var(--line);margin-bottom:12px}
 .seg button{flex:1;height:38px;border-radius:19px;font-size:13px;font-weight:500}
@@ -190,8 +201,11 @@ h1.display{font-size:30px;margin:14px 0 6px}
 
 /* ---------- line-up ---------- */
 .tt{position:relative;margin-top:8px}
-.tt-head{display:grid;grid-template-columns:42px 1fr 1fr;gap:8px;position:sticky;top:44px;z-index:5;padding:8px 20px;margin:0 -20px;transition:background .2s}
-.tt-head.stuck{background:rgba(23,18,31,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 18px rgba(0,0,0,.25)}
+/* The genre filters + podium bar stick together under the status bar.
+   Only while stuck they get a solid background, so the artists scroll underneath. */
+.lu-sticky{position:sticky;top:40px;z-index:6;margin:0 -20px;padding:6px 20px 4px;transition:background .2s,box-shadow .2s}
+.lu-sticky.stuck{background:rgba(23,18,31,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 20px rgba(0,0,0,.35)}
+.tt-head{display:grid;grid-template-columns:42px 1fr 1fr;gap:8px;padding:10px 0 6px}
 .tt-head div{text-align:center;font-size:10px;font-weight:700;letter-spacing:.05em;padding:5px;border-radius:12px;background:rgba(48,40,58,.88);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .tt-body{position:relative;display:grid;grid-template-columns:42px 1fr 1fr;gap:8px}
 .tt-hours{position:relative}
@@ -250,7 +264,10 @@ h1.display{font-size:30px;margin:14px 0 6px}
 .search input::placeholder{color:var(--mut)}
 .sheet{position:absolute;left:0;right:0;bottom:0;border-radius:30px 30px 0 0;background:rgba(30,24,38,.94);border-top:1px solid var(--line);backdrop-filter:blur(24px);
   transition:height .3s ease;z-index:10;display:flex;flex-direction:column}
-.sheet .handle{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:10px auto 6px;flex:none}
+/* the grey handle: drag it up or down (touch-action:none = the phone doesn't scroll the page while dragging) */
+.sheet-grab{flex:none;height:26px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.sheet .handle{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35)}
+.sheet.dragging{transition:none}
 .sheet .inner{overflow-y:auto;padding:6px 20px calc(var(--tabh) + 16px);scrollbar-width:none}
 .sheet .inner::-webkit-scrollbar{display:none}
 .list-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
@@ -425,3 +442,36 @@ h1.display{font-size:30px;margin:14px 0 6px}
 .sec-label{font-size:13px;font-weight:700;color:var(--mut);margin:22px 0 8px}
 
 .sticky-head{position:sticky;top:-10px;z-index:5;padding:6px 0;background:linear-gradient(var(--bg) 75%,transparent)}
+
+/* ---------- Jules pop-up (on every page) ---------- */
+/* The round Jules button. It sits above the tab bar (.has-tab) or above a big
+   button at the bottom (.has-cta), otherwise in the bottom-right corner. */
+.jules-fab{position:absolute;right:18px;bottom:28px;z-index:45;width:56px;height:56px;border-radius:50%;padding:3px;
+  background:var(--sun);box-shadow:0 8px 22px rgba(0,0,0,.45);transition:transform .2s}
+.jules-fab img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--bg)}
+.jules-fab .dot{position:absolute;right:2px;bottom:3px;width:13px;height:13px;border-radius:50%;background:var(--mint);border:2px solid var(--bg)}
+.jules-fab:active{transform:scale(.94)}
+.jules-fab.open{transform:scale(.9);opacity:.0;pointer-events:none}
+.device.has-tab .jules-fab{bottom:100px}
+.device.has-cta .jules-fab{bottom:112px}
+/* on the map the button sits under the zoom buttons, so it doesn't cover the list */
+.device.on-map .jules-fab{top:206px;bottom:auto;right:20px;width:48px;height:48px;z-index:9}
+@media (max-width:520px),(max-height:880px) and (max-width:900px){
+  .device.has-tab:not(.on-map) .jules-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+}
+.jules-backdrop{position:absolute;inset:0;z-index:70;background:rgba(10,7,14,.55);animation:fade .2s}
+/* the chat window: slides up from the bottom and covers most of the screen */
+.jules-pop{position:absolute;left:0;right:0;bottom:0;height:84%;z-index:75;display:flex;flex-direction:column;
+  background:#1E1826;border-radius:28px 28px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 50px rgba(0,0,0,.5);animation:up .28s ease}
+.jp-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+.jp-head img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.jp-head b{font-size:16px}
+.jp-head .iconbtn{width:38px;height:38px}
+.jp-close svg{transform:rotate(45deg)}
+.jp-msgs{flex:1;overflow-y:auto;padding:14px 16px;scrollbar-width:none;display:flex;flex-direction:column;gap:10px}
+.jp-msgs::-webkit-scrollbar{display:none}
+.jp-foot{padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.07)}
+.jp-foot .chips{margin:0 -16px;padding:2px 20px}
+.jp-foot form{display:flex;gap:10px;margin-top:10px}
+.jp-foot input{flex:1;height:50px;border-radius:25px;padding:0 18px;background:var(--glass2);border:1px solid var(--line);color:var(--ink);font:14px var(--sans);outline:0}
+.jp-foot .send{width:50px;height:50px;border-radius:50%;background:var(--sun);display:grid;place-items:center;color:var(--dark);flex:none}

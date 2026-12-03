@@ -26,6 +26,7 @@ A website is made from three languages that each have their own job:
 ```
 Summer Beats App v4/
 ├── index.html              ← the browser opens this first
+├── manifest.webmanifest    ← name + icon for "Add to Home Screen" on a phone
 ├── css/styles.css          ← all the styling
 ├── js/data.js              ← ALL content: texts, prices, line-up, photo names
 ├── js/icons.js             ← the little icons (as SVG code)
@@ -116,6 +117,8 @@ Search with **Ctrl + F** in VS Code:
 | `function mapApply(` | moves the map and draws the route line |
 | `function agendaItems(` | builds the agenda and walking times |
 | `function julesAnswer(` | the chatbot's rules |
+| `JULES POP-UP` | the round Jules button + chat pop-up on every page |
+| `function sheetDrag(` | dragging the list on the map up and down |
 | `const ACT = {` | every click action |
 | `setInterval(` | the fake live wait times (every 25 s) |
 

@@ -1,0 +1,11 @@
+{
+  "name": "Summer Beats · Festival Buddy",
+  "short_name": "Summer Beats",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#17121F",
+  "theme_color": "#17121F",
+  "icons": [
+    { "src": "images/app-icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
